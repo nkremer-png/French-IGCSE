@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Guide: International GCSE French</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Parisian -->
+    <!-- Application Structure Plan: The SPA uses a thematic, single-page scrolling structure with a fixed top navigation for easy access to all sections. This design was chosen to guide the user (student, parent, or teacher) logically through the syllabus content, starting with a high-level overview, drilling down into the critical assessment details, exploring the learning topics, understanding the skills required, and finishing with motivation. This user-centric flow makes the dense official specification document digestible and less intimidating, prioritizing understanding and exploration over a rigid, document-like structure. Key interactions include a clickable chart to explore exam papers and interactive cards for course themes. -->
+    <!-- Visualization & Content Choices: 
+        1. Assessment Breakdown: Report Info -> Paper weightings (25%, 50%, 25%). Goal -> Compare/Inform. Viz -> Donut Chart. Interaction -> Clicking a chart segment dynamically displays detailed info about that paper (format, duration, content). Justification -> Visually intuitive way to show proportions while encouraging interactive exploration of exam details. Library -> Chart.js (Canvas).
+        2. Thematic Contexts: Report Info -> Five main topic areas and their sub-topics. Goal -> Organize/Inform. Viz -> Interactive Cards in a grid layout. Interaction -> Clicking a card reveals its sub-topics with a smooth transition. Justification -> Breaks down a long list of topics into manageable, visually distinct categories, making the scope of the course easier to grasp. Library/Method -> HTML/CSS/JS.
+        3. Skills Deep Dive: Report Info -> Aims related to Listening, Reading, Writing, Speaking. Goal -> Organize/Inform. Viz -> Tabbed interface. Interaction -> Clicking a tab switches the visible content to the corresponding skill. Justification -> A standard, clean UI pattern to organize parallel sets of information without cluttering the page. Library/Method -> HTML/CSS/JS.
+        All choices support the goal of transforming a static document into an engaging, explorable guide. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #2D3748;
+        }
+        .theme-card-back {
+            transform: rotateY(180deg);
+        }
+        .theme-card.is-flipped .theme-card-inner {
+            transform: rotateY(180deg);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        .nav-link:hover {
+            color: #C14953;
+        }
+        .tab-btn.active {
+            border-color: #C14953;
+            color: #C14953;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <div class="text-xl font-bold text-gray-800">IGCSE Français</div>
+            <div class="hidden md:flex space-x-6">
+                <a href="#overview" class="nav-link text-gray-600">Overview</a>
+                <a href="#assessment" class="nav-link text-gray-600">Assessment</a>
+                <a href="#themes" class="nav-link text-gray-600">Themes</a>
+                <a href="#skills" class="nav-link text-gray-600">Skills</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-8 md:py-12">
+
+        <section id="overview" class="text-center mb-16 md:mb-24">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">Explore Your International GCSE French Journey</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto">
+                Welcome to your interactive guide for the Pearson Edexcel International GCSE in French. This qualification is designed to help you develop the skills to communicate effectively and confidently in French, opening up a world of opportunities. Let's explore what you'll learn and how you'll be assessed.
+            </p>
+        </section>
+
+        <section id="assessment" class="mb-16 md:mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800">Assessment at a Glance</h2>
+                <p class="text-md text-gray-600 mt-2 max-w-2xl mx-auto">The qualification is assessed through three main papers, each focusing on different skills. Click on a section of the chart below to see the details for each paper.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div class="chart-container">
+                    <canvas id="assessmentChart"></canvas>
+                </div>
+                <div id="assessment-details" class="bg-white p-6 rounded-lg shadow-md min-h-[350px] flex flex-col justify-center">
+                    <div id="details-initial" class="text-center text-gray-500">
+                        <p>Select a paper from the chart to view its format, duration, and content.</p>
+                    </div>
+                    <div id="details-content" class="hidden">
+                        <h3 id="details-title" class="text-2xl font-bold text-gray-800 mb-3"></h3>
+                        <p id="details-weighting" class="text-lg font-semibold text-[#C14953] mb-4"></p>
+                        <div class="space-y-3">
+                            <p><strong class="font-semibold">Duration:</strong> <span id="details-duration"></span></p>
+                            <p><strong class="font-semibold">Marks:</strong> <span id="details-marks"></span></p>
+                            <p><strong class="font-semibold">Key Tasks:</strong> <span id="details-tasks"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="themes" class="mb-16 md:mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800">What Will You Learn? The Five Themes</h2>
+                <p class="text-md text-gray-600 mt-2 max-w-2xl mx-auto">Your studies will revolve around five broad themes, called 'contexts'. These topics provide the backdrop for all your learning and assessments, making the language relevant to real-world situations. Click on each card to reveal the sub-topics.</p>
+            </div>
+
+            <div id="theme-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+        </section>
+
+        <section id="skills" class="mb-16 md:mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800">Developing Your Language Skills</h2>
+                <p class="text-md text-gray-600 mt-2 max-w-2xl mx-auto">The course is designed to build your confidence and ability across the four key language skills. Select a skill below to understand the objectives and how you can excel.</p>
+            </div>
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-center border-b-2 border-gray-200 mb-6">
+                    <button data-tab="listening" class="tab-btn active py-2 px-6 border-b-2 border-transparent text-gray-600">Listening</button>
+                    <button data-tab="reading" class="tab-btn py-2 px-6 border-b-2 border-transparent text-gray-600">Reading</button>
+                    <button data-tab="speaking" class="tab-btn py-2 px-6 border-b-2 border-transparent text-gray-600">Speaking</button>
+                    <button data-tab="writing" class="tab-btn py-2 px-6 border-b-2 border-transparent text-gray-600">Writing</button>
+                </div>
+                <div id="skills-content" class="bg-white p-6 rounded-lg shadow-md">
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-white border-t border-gray-200">
+        <div class="container mx-auto px-6 py-4 text-center text-gray-500">
+            <p>&copy; 2025 Interactive Syllabus Guide. Based on the Pearson Edexcel International GCSE in French (4FR1) specification.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const assessmentData = {
+                labels: ['Paper 1: Listening', 'Paper 2: Reading & Writing', 'Paper 3: Speaking'],
+                datasets: [{
+                    data: [25, 50, 25],
+                    backgroundColor: ['#4A7C59', '#8DB58F', '#C14953'],
+                    hoverBackgroundColor: ['#3B6347', '#7C9E7F', '#A93F48'],
+                    borderColor: '#F8F7F4',
+                    borderWidth: 4,
+                }]
+            };
+
+            const assessmentDetailsData = [
+                {
+                    title: 'Paper 1: Listening',
+                    weighting: '25% of total qualification',
+                    duration: '35 minutes (+5 minutes reading time)',
+                    marks: '50 Marks',
+                    tasks: 'Understand spoken French in a variety of contexts and answer questions in English.'
+                },
+                {
+                    title: 'Paper 2: Reading & Writing',
+                    weighting: '50% of total qualification',
+                    duration: '1 hour 45 minutes',
+                    marks: '100 Marks',
+                    tasks: 'Understand a range of written texts and communicate effectively in writing for different purposes.'
+                },
+                {
+                    title: 'Paper 3: Speaking',
+                    weighting: '25% of total qualification',
+                    duration: '8-10 minutes',
+                    marks: '50 Marks',
+                    tasks: 'Communicate and interact effectively through a role-play, a picture-based task, and a general conversation.'
+                }
+            ];
+
+            const ctx = document.getElementById('assessmentChart').getContext('2d');
+            const assessmentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: assessmentData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 14 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            updateAssessmentDetails(index);
+                        }
+                    }
+                }
+            });
+
+            const detailsInitial = document.getElementById('details-initial');
+            const detailsContent = document.getElementById('details-content');
+            
+            function updateAssessmentDetails(index) {
+                const data = assessmentDetailsData[index];
+                document.getElementById('details-title').textContent = data.title;
+                document.getElementById('details-weighting').textContent = data.weighting;
+                document.getElementById('details-duration').textContent = data.duration;
+                document.getElementById('details-marks').textContent = data.marks;
+                document.getElementById('details-tasks').textContent = data.tasks;
+                
+                detailsInitial.classList.add('hidden');
+                detailsContent.classList.remove('hidden');
+            }
+
+            const themeData = [
+                {
+                    title: 'Home and abroad',
+                    icon: '🌍',
+                    subtopics: ['Life in the town and rural life', 'Holidays and travel', 'Services', 'Customs and religion', 'Everyday life and routines']
+                },
+                {
+                    title: 'Education and employment',
+                    icon: '🎓',
+                    subtopics: ['School life and routine', 'School rules and pressures', 'Post-16 education', 'Jobs and career choices']
+                },
+                {
+                    title: 'Personal life and relationships',
+                    icon: '❤️',
+                    subtopics: ['House and home', 'Family and friends', 'Helping the community', 'Personal choices']
+                },
+                {
+                    title: 'The world around us',
+                    icon: '🌱',
+                    subtopics: ['Environmental issues', 'The media', 'Weather and climate', 'Travel and transport']
+                },
+                {
+                    title: 'Social activities, fitness and health',
+                    icon: '🏃',
+                    subtopics: ['Special occasions', 'Hobbies, interests, sports', 'Shopping and money matters', 'Accidents, injuries, health']
+                }
+            ];
+            
+            const themeGrid = document.getElementById('theme-grid');
+            themeData.forEach(theme => {
+                const card = document.createElement('div');
+                card.className = 'theme-card bg-transparent cursor-pointer h-64 perspective-1000';
+                card.innerHTML = `
+                    <div class="theme-card-inner relative w-full h-full text-center transition-transform duration-700 transform-style-3d">
+                        <div class="absolute w-full h-full backface-hidden bg-white rounded-lg shadow-md flex flex-col items-center justify-center p-4">
+                            <span class="text-4xl mb-4">${theme.icon}</span>
+                            <h3 class="text-xl font-semibold text-gray-800">${theme.title}</h3>
+                            <p class="text-sm text-gray-500 mt-2">Click to see sub-topics</p>
+                        </div>
+                        <div class="theme-card-back absolute w-full h-full backface-hidden bg-[#4A7C59] text-white rounded-lg shadow-md p-4 overflow-y-auto">
+                            <h4 class="font-bold text-lg mb-2">${theme.title}</h4>
+                            <ul class="text-left text-sm list-disc pl-5 space-y-1">
+                                ${theme.subtopics.map(sub => `<li>${sub}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                themeGrid.appendChild(card);
+            });
+
+            document.querySelectorAll('.theme-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.toggle('is-flipped');
+                });
+            });
+
+            const skillsData = {
+                listening: {
+                    title: '👂 Listening Skills',
+                    content: 'You will learn to understand spoken French from different sources, identifying main points, details, and opinions. The goal is to comprehend standard speech on familiar matters encountered in personal, social, academic, or vocational life.'
+                },
+                reading: {
+                    title: '📖 Reading Skills',
+                    content: 'You will develop the ability to understand a range of written texts, from simple notices to articles and literary passages. Key skills include identifying the overall message, specific details, and the writer\'s purpose and viewpoint.'
+                },
+                speaking: {
+                    title: '💬 Speaking Skills',
+                    content: 'The focus is on communicating effectively and spontaneously. You will practice expressing your own ideas, participating in conversations, and responding to unexpected questions on a variety of topics, using a range of vocabulary and grammatical structures.'
+                },
+                writing: {
+                    title: '✍️ Writing Skills',
+                    content: 'You will learn to write clear, detailed text on a variety of subjects. This includes producing different types of writing (e.g., emails, articles), expressing personal opinions, and using language accurately to convey information and ideas.'
+                }
+            };
+            
+            const skillsContent = document.getElementById('skills-content');
+            const tabButtons = document.querySelectorAll('.tab-btn');
+
+            function updateSkillsContent(tab) {
+                const data = skillsData[tab];
+                skillsContent.innerHTML = `
+                    <h3 class="text-2xl font-bold text-gray-800 mb-3">${data.title}</h3>
+                    <p class="text-gray-700 leading-relaxed">${data.content}</p>
+                `;
+
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('active');
+                    if(btn.dataset.tab === tab) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    updateSkillsContent(button.dataset.tab);
+                });
+            });
+            
+            updateSkillsContent('listening');
+        });
+    </script>
+</body>
+</html>
